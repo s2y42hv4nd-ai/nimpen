@@ -1,0 +1,20 @@
+/*
+  Service-Worker-Allowed: /
+
+/sw.js
+  Content-Type: application/javascript
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/app.js
+  Content-Type: application/javascript
+  Cache-Control: no-cache
+
+/styles.css
+  Content-Type: text/css
+  Cache-Control: no-cache
+
+/manifest.json
+  Cache-Control: no-cache

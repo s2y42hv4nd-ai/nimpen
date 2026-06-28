@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <!-- iPhone 12 Pro Max: 390×844 CSS-px, DPR 3, Dynamic Island safe-area -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#15131a" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="screen-orientation" content="portrait" />
+  <title>Nimpiz</title>
+  <!-- Preconnect so font bytes arrive before render -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- font-display:swap injected via &display=swap — prevents render-block -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div class="bg-ambient" aria-hidden="true">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ══ HEADER ══ -->
+    <header class="app-header" role="banner">
+
+      <button class="btn btn-icon sidebar-toggle" id="sidebar-toggle"
+        aria-label="Consoles" aria-expanded="false" aria-controls="sidebar">
+        <svg width="17" height="13" viewBox="0 0 18 14" fill="none">
+          <rect y="0"  width="18" height="2" rx="1" fill="currentColor"/>
+          <rect y="6"  width="18" height="2" rx="1" fill="currentColor"/>
+          <rect y="12" width="18" height="2" rx="1" fill="currentColor"/>
+        </svg>
+      </button>
+
+      <button class="btn btn-icon btn-home" id="home-btn" aria-label="Hem" style="display:none">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+          <path d="M2 7.5L8 2l6 5.5V14a1 1 0 01-1 1H5a1 1 0 01-1-1v-3.5h4V14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- header-actions behålls osynlig för bakåtkompatibilitet med JS -->
+      <div class="header-actions" style="display:none">
+        <button class="btn btn-icon btn-upload"  id="upload-btn"  aria-label="Importera spellista"></button>
+        <button class="btn btn-icon btn-paste"   id="paste-btn"   aria-label="Klistra in"></button>
+        <button class="btn btn-icon btn-backup"  id="backup-btn"  aria-label="Spara backup"></button>
+        <button class="btn btn-icon btn-restore" id="restore-btn" aria-label="Återställ backup"></button>
+        <button class="btn btn-icon btn-export"  id="export-btn"  aria-label="Exportera JSON"></button>
+      </div>
+
+    </header>
+
+    <input type="file" id="file-input" style="display:none" aria-hidden="true" />
+    <input type="file" id="txt-file-input" accept=".txt" style="display:none" aria-hidden="true" />
+    <input type="file" id="restore-file-input" accept=".json" style="display:none" aria-hidden="true" />
+    <input type="file" id="nointro-file-input" accept=".dat,.xml" style="display:none" aria-hidden="true" />
+
+    <!-- ══ MAIN ══ -->
+    <div class="layout-main">
+
+      <!-- SIDEBAR OVERLAY -->
+      <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar glass-panel" id="sidebar" role="complementary" aria-label="Consoles">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Konsoler</span>
+          <span class="console-count-badge" id="console-count-badge">0</span>
+          <button class="sidebar-close" id="sidebar-close" aria-label="Stäng">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <nav class="console-list" id="console-list" aria-label="Konsoler"></nav>
+        <div class="sidebar-empty" id="sidebar-empty">
+          <div class="empty-icon">🎮</div>
+          <p>Importera en spellista för att komma igång</p>
+        </div>
+      </aside>
+
+      <!-- CONTENT -->
+      <main class="content-area" id="content-area" role="main">
+
+        <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+          <div class="drop-inner">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+              <path d="M20 4v22M12 12l8-8 8 8" stroke="url(#dg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 28v4a2 2 0 002 2h24a2 2 0 002-2v-4" stroke="url(#dg)" stroke-width="2.5" stroke-linecap="round"/>
+              <defs><linearGradient id="dg" x1="6" y1="4" x2="34" y2="36"><stop stop-color="#7B61FF"/><stop offset="1" stop-color="#00F0FF"/></linearGradient></defs>
+            </svg>
+            <p>Släpp filen här</p>
+          </div>
+        </div>
+
+        <!-- WELCOME -->
+        <div class="welcome-state" id="welcome-state">
+          <div class="welcome-inner">
+
+            <div class="welcome-text">
+              <h2 class="welcome-title">Content Check <span class="gradient-text">Calendar</span></h2>
+              <p class="welcome-desc">Spåra dina spelklipp på 6 plattformar.</p>
+            </div>
+
+            <!-- Min progress — enkel totalstatistik över alla konsoler -->
+            <div class="welcome-stats" id="welcome-stats" style="display:none">
+              <div class="ws-item">
+                <span class="ws-num" id="ws-consoles">0</span>
+                <span class="ws-label">konsoler</span>
+              </div>
+              <div class="ws-item">
+                <span class="ws-num" id="ws-games">0</span>
+                <span class="ws-label">spel totalt</span>
+              </div>
+              <div class="ws-item">
+                <span class="ws-num" id="ws-pct">0%</span>
+                <span class="ws-label">klara</span>
+              </div>
+            </div>
+
+            <!-- Funktionsknappar med beskrivande text -->
+            <div class="welcome-actions-grid welcome-actions-3">
+              <button class="wag-item" id="wag-sidebar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+                <span>Konsoler</span>
+              </button>
+              <button class="wag-item wag-accent" id="wag-backup">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17v2a2 2 0 01-2 2H7a2 2 0 01-2-2v-2"/><path d="M12 3v12M8 11l4 4 4-4"/></svg>
+                <span>Spara backup</span>
+              </button>
+              <button class="wag-item" id="wag-restore">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 107-7H7M7 3L3 7l4 4"/></svg>
+                <span>Återställ</span>
+              </button>
+            </div>
+
+            <div style="height:24px"></div>
+
+
+            <p class="welcome-hint" id="welcome-last-backup" style="display:none">
+              💾 Senaste backup: <strong id="welcome-backup-date" class="gradient-text"></strong>
+            </p>
+
+            <!-- Sociala plattformar -->
+            <div class="welcome-platforms" id="welcome-platforms">
+              <button class="wp-item wp-tiktok" data-platform="tiktok"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.3 6.3 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.79 1.53V6.77a4.85 4.85 0 01-1.02-.08z"/></svg><span>TikTok</span></button>
+              <button class="wp-item wp-ig" data-platform="instagram"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg><span>Instagram</span></button>
+              <button class="wp-item wp-yt" data-platform="youtube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M23.495 6.205a3.007 3.007 0 00-2.088-2.088c-1.87-.501-9.396-.501-9.396-.501s-7.507-.01-9.396.501A3.007 3.007 0 00.527 6.205a31.247 31.247 0 00-.522 5.805 31.247 31.247 0 00.522 5.783 3.007 3.007 0 002.088 2.088c1.868.502 9.396.502 9.396.502s7.506 0 9.396-.502a3.007 3.007 0 002.088-2.088 31.247 31.247 0 00.5-5.783 31.247 31.247 0 00-.5-5.805zM9.609 15.601V8.408l6.264 3.602z"/></svg><span>YouTube</span></button>
+              <button class="wp-item wp-fb" data-platform="facebook"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><span>Facebook</span></button>
+              <button class="wp-item wp-x" data-platform="x"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>X</span></button>
+              <button class="wp-item wp-snap" data-platform="snapchat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.166.006c.93-.007 3.9.26 5.332 3.57.418.965.318 2.602.235 3.865l-.006.116c-.005.078-.01.154-.014.226.24.13.657.27 1.327.164.59-.092 1.077.157 1.104.73.024.511-.388.978-1.254 1.142-.105.02-.217.04-.334.056-.595.087-1.006.365-1.218.827-.17.37-.146.688-.013.896l.023.034c.45.654 1.588 1.905 3.525 2.255.267.049.438.31.37.573-.27 1.054-1.908 1.526-2.663 1.687-.11.358-.17 1.012.31 1.638.074.099.036.24-.085.294-1.658.744-3.254.94-4.448 1.021-.77.053-1.317.094-1.663.566-.332.456-.73 1.007-2.492 1.007-1.773 0-2.173-.554-2.503-1.008-.344-.472-.89-.513-1.657-.566-1.194-.081-2.792-.278-4.449-1.021-.12-.054-.159-.195-.085-.294.48-.626.42-1.28.31-1.638-.753-.16-2.393-.633-2.663-1.687-.067-.263.104-.524.37-.573 1.939-.35 3.076-1.601 3.526-2.255l.022-.034c.133-.208.158-.527-.012-.896-.213-.462-.623-.74-1.219-.827a6.578 6.578 0 01-.333-.056c-.867-.164-1.279-.631-1.255-1.142.028-.573.515-.822 1.105-.73.673.105 1.09-.034 1.327-.164l-.014-.226-.006-.116c-.083-1.263-.183-2.9.235-3.865C8.1.265 11.07.013 12 .006z"/></svg><span>Snapchat</span></button>
+            </div>
+            <p class="wp-hint" id="wp-hint">Tryck för att öppna din profil</p>
+
+            <span id="wc-home" style="display:none"></span>
+            <span id="wc-hand" style="display:none"></span>
+            <span id="wc-pc" style="display:none"></span>
+            <button id="welcome-upload-btn" style="display:none" aria-hidden="true"></button>
+            <button id="welcome-browse-btn" style="display:none" aria-hidden="true"></button>
+            <button id="welcome-restore-btn" style="display:none" aria-hidden="true"></button>
+          </div>
+        </div>
+
+        <!-- GAMES VIEW -->
+        <!-- ══ STATS VIEW ══ -->
+        <div class="stats-view" id="stats-view" hidden>
+          <div class="stats-header">
+            <button class="stats-back-btn" id="stats-back-btn" aria-label="Tillbaka">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+            </button>
+            <h1 class="stats-title">Din <span class="gradient-text">Sammanfattning</span></h1>
+          </div>
+
+          <!-- Period-väljare -->
+          <div class="stats-periods">
+            <button class="period-pill active" data-period="all">All tid</button>
+            <button class="period-pill" data-period="year">2026</button>
+            <button class="period-pill" data-period="30d">30 dagar</button>
+            <button class="period-pill" data-period="7d">7 dagar</button>
+          </div>
+
+          <!-- Scrollbart innehåll -->
+          <div class="stats-scroll" id="stats-scroll">
+
+            <!-- HERO: Total progress -->
+            <div class="stats-hero">
+              <div class="stats-ring-card">
+                <div class="stats-ring-wrap">
+                  <svg class="stats-ring-svg" viewBox="0 0 120 120">
+                    <circle class="ring-track" cx="60" cy="60" r="52"/>
+                    <circle class="ring-fill" id="stats-ring-fill" cx="60" cy="60" r="52" stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+                  </svg>
+                  <div class="stats-ring-center">
+                    <span class="ring-pct" id="stats-ring-pct">0%</span>
+                    <span class="ring-label">Klart</span>
+                  </div>
+                </div>
+                <div class="stats-ring-info">
+                  <div class="sri-num" id="stats-checked">0</div>
+                  <div class="sri-label">av <span id="stats-total">0</span> spel checkade</div>
+                  <div class="sri-sub" id="stats-tagline">Kom igång!</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Plattformsfördelning -->
+            <div class="stats-section">
+              <div class="stats-section-title">Plattformar</div>
+              <div class="stats-platform-bars" id="stats-platform-bars"></div>
+            </div>
+
+            <!-- Bästa konsol -->
+            <div class="stats-section">
+              <div class="stats-section-title">Bästa konsol</div>
+              <div class="stats-best-console" id="stats-best-console"></div>
+            </div>
+
+            <!-- Kategoristatistik -->
+            <div class="stats-section">
+              <div class="stats-section-title">Kategorier</div>
+              <div class="stats-categories" id="stats-categories"></div>
+            </div>
+
+            <!-- URL-statistik -->
+            <div class="stats-section">
+              <div class="stats-section-title">Sparade länkar</div>
+              <div class="stats-urls" id="stats-urls"></div>
+            </div>
+
+            <div style="height:100px"></div>
+          </div>
+        </div>
+
+        <div class="games-view" id="games-view" hidden>
+
+          <!-- TXT UPLOAD PANEL — shown when console has no games yet -->
+          <div class="txt-upload-panel" id="txt-upload-panel" hidden>
+            <div class="tup-inner">
+              <div class="tup-icon" aria-hidden="true">📂</div>
+              <h3 class="tup-title">Lägg till spel</h3>
+              <p class="tup-desc">Välj en <strong>.txt</strong>-fil — en speltitel per rad.</p>
+              <div class="tup-hint">
+                En speltitel per rad:<br>
+                <code>3 Count Bout</code><br>
+                <code>Art of Fighting</code><br>
+                <code>Metal Slug</code>
+              </div>
+              <button class="btn btn-primary btn-lg" id="txt-upload-btn">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1v9M5 4l3-3 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                Välj .txt-fil
+              </button>
+            </div>
+          </div>
+
+          <!-- TXT PREVIEW PANEL — shown after file is read, before save -->
+          <div class="txt-preview-panel" id="txt-preview-panel" hidden>
+            <div class="tpp-header">
+              <div class="ch-left">
+                <div class="ch-title-row">
+                  <span class="ch-emoji" id="tpp-console-icon"></span>
+                  <h2 class="ch-name" id="tpp-console-name"></h2>
+                </div>
+                <div class="ch-progress-row">
+                  <span class="tpp-count" id="tpp-count">0 spel</span>
+                  <span class="tpp-sub">redo att sparas</span>
+                </div>
+              </div>
+            </div>
+            <div class="tpp-list" id="tpp-list"></div>
+            <div class="tpp-footer">
+              <button class="btn btn-ghost" id="tpp-cancel-btn">Avbryt</button>
+              <button class="btn btn-primary" id="tpp-save-btn">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Spara
+              </button>
+            </div>
+          </div>
+
+          <div class="console-header" id="console-header-bar" hidden>
+            <div class="ch-left">
+              <div class="ch-title-row">
+                <span class="ch-emoji" id="games-console-icon"></span>
+                <h2 class="ch-name" id="games-console-name"></h2>
+                <span class="ch-category" id="games-console-cat"></span>
+              </div>
+              <div class="ch-progress-row">
+                <div class="progress-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                  <div class="progress-fill" id="header-progress-fill"></div>
+                </div>
+                <span class="progress-pct" id="header-progress-label"></span>
+                <span class="progress-detail" id="games-console-stats"></span>
+              </div>
+            </div>
+            <div class="ch-actions">
+              <button class="ch-icon-btn" id="ch-sort-btn" type="button" aria-label="Sortera" title="Sortera spel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M7 12h10M11 18h2"/></svg>
+              </button>
+              <button class="ch-icon-btn" id="ch-filter-btn" type="button" aria-label="Filtrera" title="Filtrera spel">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+              </button>
+              <button class="ch-icon-btn" id="ch-export-txt-btn" type="button" aria-label="Exportera" title="Exportera spellista (.txt)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h6M9 19h3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sort-dropdown -->
+          <div class="ch-dropdown" id="sort-dropdown" hidden>
+            <button class="ch-dropdown-item" data-sort="title-asc">Titel A → Ö</button>
+            <button class="ch-dropdown-item" data-sort="title-desc">Titel Ö → A</button>
+            <button class="ch-dropdown-item" data-sort="date-desc">Senast tillagda</button>
+            <button class="ch-dropdown-item" data-sort="status-unchecked">Ocheckade först</button>
+          </div>
+
+          <!-- Filter-dropdown -->
+          <div class="ch-dropdown" id="filter-dropdown" hidden>
+            <button class="ch-dropdown-item" data-filter="all">Alla spel</button>
+            <button class="ch-dropdown-item" data-filter="unchecked">Ocheckade</button>
+            <button class="ch-dropdown-item" data-filter="checked">Checkade</button>
+            <button class="ch-dropdown-item" data-filter="has-url">Har URL</button>
+          </div>
+
+          <!-- Sökfält -->
+          <div class="search-bar" id="search-bar" hidden>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input class="search-input" id="search-input" type="search" placeholder="Sök spel…" autocomplete="off" autocorrect="off" spellcheck="false" />
+              <button class="search-clear" id="search-clear" type="button" aria-label="Rensa sökning" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <span class="search-count" id="search-count" hidden></span>
+          </div>
+
+          <div class="vs-wrapper" id="vs-wrapper">
+            <div class="virtual-scroll-container" id="virtual-scroll-container" tabindex="0" hidden>
+              <div class="virtual-scroll-spacer" id="virtual-scroll-spacer" aria-hidden="true"></div>
+              <div class="virtual-scroll-items" id="virtual-scroll-items" role="list"></div>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+    </div>
+
+    <!-- ══ FOOTER ══ -->
+    <footer class="app-footer" id="app-footer" role="contentinfo" hidden>
+      <div class="footer-prog">
+        <svg width="32" height="32" viewBox="0 0 32 32" class="prog-ring" aria-hidden="true">
+          <circle cx="16" cy="16" r="12" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="2.5"/>
+          <circle cx="16" cy="16" r="12" fill="none" stroke="url(#rg)" stroke-width="2.5"
+            stroke-dasharray="75.4" stroke-dashoffset="75.4"
+            stroke-linecap="round" transform="rotate(-90 16 16)" id="footer-ring-circle"/>
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#7B61FF"/><stop offset="1" stop-color="#00F0FF"/></linearGradient></defs>
+        </svg>
+        <div>
+          <span class="footer-pct" id="footer-progress-pct">0%</span>
+          <span class="footer-detail" id="footer-progress-detail">0 av 0</span>
+        </div>
+      </div>
+      <div class="footer-actions">
+        <button class="btn btn-ghost btn-sm" id="reset-console-btn">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 7a5 5 0 105-5H4M4 2L2 4.5 4 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Återställ
+        </button>
+        <button class="btn btn-primary btn-sm" id="save-all-btn">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Spara ✓
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- ══ THUMB BAR — svävande bottenmeny ══ -->
+  <nav class="thumb-bar" id="thumb-bar" aria-label="Snabbåtgärder">
+    <button class="thumb-btn thumb-consoles" id="thumb-consoles" aria-label="Konsoler">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      <span>Konsoler</span>
+    </button>
+    <button class="thumb-btn thumb-stats" id="thumb-stats" aria-label="Statistik">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+      <span>Stats</span>
+    </button>
+    <button class="thumb-btn thumb-import" id="thumb-import" aria-label="Importera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M3 17v2a2 2 0 002 2h14a2 2 0 002-2v-2"/></svg>
+      <span>Importera</span>
+    </button>
+
+    <!-- Data-knapp med popup-meny (ersätter Backup + Återställ) -->
+    <div class="thumb-data-wrap" id="thumb-data-wrap">
+      <div class="thumb-data-menu" id="thumb-data-menu" hidden>
+        <button class="tdm-item" id="tdm-backup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17v2a2 2 0 01-2 2H7a2 2 0 01-2-2v-2"/><path d="M12 3v12M8 11l4 4 4-4"/></svg>
+          <span>Spara backup</span>
+        </button>
+        <div class="tdm-divider"></div>
+        <button class="tdm-item" id="tdm-restore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 107-7H7M7 3L3 7l4 4"/></svg>
+          <span>Återställ backup</span>
+        </button>
+      </div>
+      <button class="thumb-btn thumb-data" id="thumb-data" aria-label="Data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        <span>Data</span>
+      </button>
+    </div>
+
+    <button class="thumb-btn thumb-nointro thumb-nointro-accent" id="thumb-nointro" aria-label="No-Intro DAT">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <path d="M7 8h2l2 8h2M7 12h4" stroke-width="1.6"/>
+        <circle cx="17.5" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+        <path d="M17.5 11v5"/>
+      </svg>
+      <span>No-Intro</span>
+    </button>
+  </nav>
+
+  <!-- ══ RADIAL ACTION MENU ══ -->
+  <div class="radial-overlay" id="radial-overlay" hidden>
+    <div class="radial-backdrop"></div>
+    <div class="radial-ring" id="radial-ring">
+      <!-- Items injekteras dynamiskt -->
+    </div>
+    <div class="radial-label" id="radial-label"></div>
+  </div>
+
+  <div class="toast-container" id="toast-container" role="alert" aria-live="assertive"></div>
+
+  <!-- SVG-gradients för Stats Hub ring -->
+  <svg class="stats-ring-svg-defs" aria-hidden="true">
+    <defs>
+      <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#A593FF"/>
+        <stop offset="100%" stop-color="#22D3EE"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="modal-backdrop" id="reset-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal glass-panel">
+      <div class="modal-icon-header">
+        <div class="modal-icon modal-icon-danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </div>
+        <div>
+          <h3 class="modal-title" id="reset-modal-title">Återställ konsol?</h3>
+          <p class="modal-subtitle">Permanent åtgärd</p>
+        </div>
+      </div>
+      <p class="modal-desc" id="reset-modal-desc">Alla checkmarkeringar för denna konsol tas bort permanent.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="reset-cancel-btn">Avbryt</button>
+        <button class="btn btn-danger" id="reset-confirm-btn">Återställ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ URL MODAL ══ -->
+  <div class="modal-backdrop" id="url-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="url-modal-title">
+    <div class="modal glass-panel url-modal">
+      <div class="modal-icon-header">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <div>
+          <h3 class="modal-title" id="url-modal-title">URL</h3>
+          <p class="modal-subtitle" id="url-modal-game"></p>
+        </div>
+      </div>
+      <div class="url-modal-input-wrap">
+        <svg class="url-modal-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <input
+          type="url"
+          id="url-modal-input"
+          class="url-modal-input"
+          placeholder="https://tiktok.com/@..."
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          inputmode="url"
+        />
+      </div>
+      <div class="modal-actions url-modal-actions">
+        <button class="btn url-modal-delete-btn" id="url-modal-delete" style="display:none">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 4h10M5 4V2.5a.5.5 0 01.5-.5h3a.5.5 0 01.5.5V4M9 7v3.5M5 7v3.5M3 4l.7 7a.5.5 0 00.5.5h5.6a.5.5 0 00.5-.5L11 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Ta bort
+        </button>
+        <div class="url-modal-main-actions">
+          <button class="btn btn-ghost url-modal-cancel" id="url-modal-cancel">Avbryt</button>
+          <button class="btn btn-primary url-modal-save" id="url-modal-save">Spara</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RESTORE CONFIRM MODAL ══ -->
+  <div class="modal-backdrop" id="restore-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="restore-modal-title">
+    <div class="modal glass-panel">
+      <div class="modal-icon-header">
+        <div class="modal-icon modal-icon-cyan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a7 7 0 107-7H7M7 3L3 7l4 4"/></svg>
+        </div>
+        <div>
+          <h3 class="modal-title" id="restore-modal-title">Återställ backup?</h3>
+          <p class="modal-subtitle">Skriver över nuvarande data</p>
+        </div>
+      </div>
+      <p class="modal-desc" id="restore-modal-desc">Din nuvarande data ersätts med backupfilen. Checkboxar och URLs skrivs över.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="restore-cancel-btn">Avbryt</button>
+        <button class="btn btn-primary" id="restore-confirm-btn">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 7a5 5 0 105-5H4M4 2L2 4.5 4 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Återställ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROFIL-INSTÄLLNINGAR — användarnamn per plattform ══ -->
+  <div class="modal-backdrop" id="profile-modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal glass-panel profile-modal">
+      <div class="modal-icon-header">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0116 0v1"/></svg>
+        </div>
+        <div>
+          <h3 class="modal-title">Dina profiler</h3>
+          <p class="modal-subtitle">6 plattformar</p>
+        </div>
+      </div>
+      <p class="modal-desc">Spara användarnamn en gång — tryck sen på en plattformsikon för att gå direkt till din profil.</p>
+
+      <div class="profile-fields" id="profile-fields">
+        <div class="pf-row"><span class="pf-icon pf-tiktok">TT</span><input type="text" id="pf-tiktok" placeholder="@anvandarnamn" autocapitalize="off" autocorrect="off"></div>
+        <div class="pf-row"><span class="pf-icon pf-instagram">IG</span><input type="text" id="pf-instagram" placeholder="@anvandarnamn" autocapitalize="off" autocorrect="off"></div>
+        <div class="pf-row"><span class="pf-icon pf-youtube">YT</span><input type="text" id="pf-youtube" placeholder="@kanalnamn" autocapitalize="off" autocorrect="off"></div>
+        <div class="pf-row"><span class="pf-icon pf-facebook">FB</span><input type="text" id="pf-facebook" placeholder="sidnamn" autocapitalize="off" autocorrect="off"></div>
+        <div class="pf-row"><span class="pf-icon pf-x">X</span><input type="text" id="pf-x" placeholder="anvandarnamn" autocapitalize="off" autocorrect="off"></div>
+        <div class="pf-row"><span class="pf-icon pf-snapchat">SC</span><input type="text" id="pf-snapchat" placeholder="anvandarnamn" autocapitalize="off" autocorrect="off"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="profile-cancel-btn">Avbryt</button>
+        <button class="btn btn-primary" id="profile-save-btn">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Spara profiler
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NI STAT-DETALJ MODAL ══ -->
+  <div class="modal-backdrop" id="ni-detail-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal glass-panel ni-detail-modal">
+      <div class="modal-icon-header">
+        <div class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        </div>
+        <div>
+          <h3 class="modal-title" id="ni-detail-title">Lista</h3>
+          <p class="modal-subtitle" id="ni-detail-count"></p>
+        </div>
+      </div>
+      <div class="ni-detail-list" id="ni-detail-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="ni-detail-close-btn">Stäng</button>
+        <button class="btn btn-primary" id="ni-detail-export-btn">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v8M4 6l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 11v1.5A1.5 1.5 0 003.5 14h7a1.5 1.5 0 001.5-1.5V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Ladda ner .txt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NO-INTRO IMPORT MODAL ══ -->
+  <div class="modal-backdrop" id="nointro-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="nointro-modal-title">
+    <div class="modal glass-panel nointro-modal">
+
+      <div class="nointro-header">
+        <div class="nointro-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M7 8h2l2 8h2M7 12h4" stroke-width="1.6"/>
+            <circle cx="17.5" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+            <path d="M17.5 11v5"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="modal-title" id="nointro-modal-title">DAT Import</h3>
+          <p class="nointro-console-name" id="nointro-console-name"></p>
+        </div>
+      </div>
+
+      <div class="nointro-stats" id="nointro-stats">
+        <div class="nointro-stat">
+          <span class="nointro-stat-val" id="nointro-total">0</span>
+          <span class="nointro-stat-label">Hittade</span>
+        </div>
+        <button class="nointro-stat nointro-stat-clickable" id="nointro-stat-cleaned-btn" type="button">
+          <span class="nointro-stat-val cyan" id="nointro-cleaned">0</span>
+          <span class="nointro-stat-label">Rensade</span>
+        </button>
+        <button class="nointro-stat nointro-stat-clickable" id="nointro-stat-dupes-btn" type="button">
+          <span class="nointro-stat-val" id="nointro-dupes">0</span>
+          <span class="nointro-stat-label">Duplikat</span>
+        </button>
+      </div>
+
+      <div class="nointro-preview" id="nointro-preview">
+        <div class="nointro-preview-header">
+          <span>Råtitel</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6h8M7 3l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Rensat namn</span>
+        </div>
+        <div class="nointro-preview-list" id="nointro-preview-list"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="nointro-cancel-btn">Avbryt</button>
+        <button class="btn btn-primary" id="nointro-confirm-btn" disabled>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7l3.5 3.5L12 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Importera
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/dexie@latest/dist/dexie.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+          .then(() => console.log('[CCC] Offline-stöd aktivt ✓'))
+          .catch(() => {}); // Tyst vid blockning
+      });
+    }
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
